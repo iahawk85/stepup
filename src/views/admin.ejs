@@ -1,0 +1,95 @@
+<div>
+  <h1>Admin Dashboard</h1>
+
+  <!-- Stats cards -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;margin-bottom:2rem;">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:2rem;font-weight:700;color:#4361ee;"><%= stats.totalUsers %></div>
+      <div class="text-muted">Total Users</div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div style="font-size:2rem;font-weight:700;color:#4361ee;"><%= stats.totalPosts %></div>
+      <div class="text-muted">Total Posts</div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div style="font-size:2rem;font-weight:700;color:#4361ee;"><%= stats.totalVotes %></div>
+      <div class="text-muted">Total Votes</div>
+    </div>
+  </div>
+
+  <!-- Posts per status -->
+  <div class="card" style="margin-bottom:2rem;">
+    <h2>Posts by Status</h2>
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+      <% stats.postsPerStatus.forEach(function(s) { %>
+        <div style="flex:1;min-width:100px;text-align:center;padding:0.75rem;background:#f0f4ff;border-radius:6px;">
+          <div style="font-size:1.5rem;font-weight:700;color:#4361ee;"><%= s.count %></div>
+          <div class="text-muted"><%= s.status %></div>
+        </div>
+      <% }); %>
+      <% if (stats.postsPerStatus.length === 0) { %>
+        <p class="text-muted">No posts yet.</p>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Status filter -->
+  <div style="margin-bottom:1rem;display:flex;gap:0.5rem;align-items:center;">
+    <span class="text-muted">Filter by status:</span>
+    <a href="/admin" class="btn btn-sm <%= !statusFilter ? '' : 'btn-outline' %>">All</a>
+    <% ['open', 'planned', 'in-progress', 'done'].forEach(function(s) { %>
+      <a href="/admin?status=<%= s %>" class="btn btn-sm <%= statusFilter === s ? '' : 'btn-outline' %>"><%= s %></a>
+    <% }); %>
+  </div>
+
+  <% if (error) { %><div class="flash-error"><%= error %></div><% } %>
+
+  <!-- Posts table -->
+  <% if (posts.length === 0) { %>
+    <div class="card" style="text-align:center;color:#888;">
+      <p>No posts found.</p>
+    </div>
+  <% } else { %>
+    <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
+        <thead>
+          <tr style="background:#1a1a2e;color:#fff;text-align:left;">
+            <th style="padding:0.75rem 1rem;">ID</th>
+            <th style="padding:0.75rem 1rem;">Title</th>
+            <th style="padding:0.75rem 1rem;">Author</th>
+            <th style="padding:0.75rem 1rem;">Votes</th>
+            <th style="padding:0.75rem 1rem;">Status</th>
+            <th style="padding:0.75rem 1rem;">Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% posts.forEach(function(post) { %>
+            <tr style="border-bottom:1px solid #eee;">
+              <td style="padding:0.75rem 1rem;font-size:0.85rem;color:#777;"><%= post.id %></td>
+              <td style="padding:0.75rem 1rem;">
+                <a href="/feedback/<%= post.id %>" style="color:inherit;text-decoration:none;font-weight:600;">
+                  <%= post.title %>
+                </a>
+              </td>
+              <td style="padding:0.75rem 1rem;font-size:0.85rem;color:#555;"><%= post.author_email %></td>
+              <td style="padding:0.75rem 1rem;"><%= post.upvote_count %></td>
+              <td style="padding:0.75rem 1rem;">
+                <form method="POST" action="/admin/<%= post.id %>/status<%= statusFilter ? '?status=' + encodeURIComponent(statusFilter) : '' %>"
+                      style="display:inline" class="status-form">
+                  <select name="status" onchange="this.form.submit()" style="font-size:0.85rem;padding:2px 4px;">
+                    <% ['open', 'planned', 'in-progress', 'done'].forEach(function(s) { %>
+                      <option value="<%= s %>" <%= post.status === s ? 'selected' : '' %>><%= s %></option>
+                    <% }); %>
+                  </select>
+                </form>
+              </td>
+              <td style="padding:0.75rem 1rem;font-size:0.85rem;color:#777;">
+                <%= new Date(post.created_at).toLocaleDateString() %>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
