@@ -21,6 +21,8 @@ function initSchema() {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       email TEXT UNIQUE NOT NULL,
       password_hash TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'user'
+        CHECK (role IN ('user', 'admin')),
       created_at TEXT DEFAULT (datetime('now'))
     );
 
@@ -42,9 +44,18 @@ function initSchema() {
       PRIMARY KEY (user_id, post_id)
     );
 
+    CREATE TABLE IF NOT EXISTS comments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      post_id INTEGER NOT NULL REFERENCES feedback_posts(id) ON DELETE CASCADE,
+      author_id INTEGER NOT NULL REFERENCES users(id),
+      body TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
     CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback_posts(status);
     CREATE INDEX IF NOT EXISTS idx_feedback_author ON feedback_posts(author_id);
     CREATE INDEX IF NOT EXISTS idx_votes_post ON votes(post_id);
+    CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id);
   `);
 }
 
