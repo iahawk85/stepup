@@ -1,0 +1,48 @@
+<div>
+  <h1>Feedback Board</h1>
+
+  <div class="card">
+    <h2>Submit an idea</h2>
+    <form method="POST" action="/feedback">
+      <label for="title">Title</label>
+      <input type="text" name="title" id="title" required placeholder="What should we build?">
+      <label for="description">Description (optional)</label>
+      <textarea name="description" id="description" placeholder="Tell us more about your idea..."></textarea>
+      <button type="submit" class="btn">Submit</button>
+    </form>
+  </div>
+
+  <% if (error) { %><div class="flash-error"><%= error %></div><% } %>
+
+  <% if (posts.length === 0) { %>
+    <div class="card" style="text-align:center;color:#888;">
+      <p>No feedback yet. Be the first to submit an idea!</p>
+    </div>
+  <% } else { %>
+    <% posts.forEach(function(post) { %>
+      <div class="card">
+        <div style="display:flex;align-items:flex-start;gap:1rem;">
+          <form method="POST" action="/feedback/<%= post.id %>/upvote" style="flex-shrink:0;">
+            <button type="submit" class="btn btn-sm <%= post.user_voted ? '' : 'btn-outline' %>"
+                    style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:50px;"
+                    title="<%= post.user_voted ? 'Remove upvote' : 'Upvote' %>">
+              <span style="font-size:1.1rem;">▲</span>
+              <span style="font-size:0.85rem;"><%= post.upvote_count %></span>
+            </button>
+          </form>
+          <div style="flex:1;">
+            <h2 style="margin-bottom:0.25rem;"><%= post.title %></h2>
+            <p style="color:#444;margin-bottom:0.5rem;"><%= post.description %></p>
+            <div class="text-muted">
+              <span>Status: <strong><%= post.status %></strong></span>
+              &middot;
+              <span>by <%= post.author_email %></span>
+              &middot;
+              <span><%= new Date(post.created_at).toLocaleDateString() %></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    <% }); %>
+  <% } %>
+</div>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Step Up — <%- typeof title !== 'undefined' ? title : 'Feedback Board' %></title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f7fa;
+      color: #1a1a2e;
+      line-height: 1.6;
+    }
+    .container { max-width: 720px; margin: 0 auto; padding: 1.5rem; }
+    nav {
+      background: #1a1a2e;
+      color: #fff;
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    nav .brand { font-weight: 700; font-size: 1.2rem; color: #fff; text-decoration: none; }
+    nav a, nav button {
+      color: #ddd;
+      text-decoration: none;
+      margin-left: 1rem;
+      font-size: 0.9rem;
+    }
+    nav button {
+      background: none;
+      border: 1px solid #555;
+      border-radius: 4px;
+      padding: 0.25rem 0.75rem;
+      cursor: pointer;
+      color: #ddd;
+    }
+    nav button:hover { background: #333; }
+    .flash-error {
+      background: #ffe0e0;
+      border: 1px solid #e74c3c;
+      color: #c0392b;
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      margin-bottom: 1rem;
+    }
+    .card {
+      background: #fff;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    h1 { font-size: 1.75rem; margin-bottom: 1rem; }
+    h2 { font-size: 1.25rem; margin-bottom: 0.5rem; }
+    label { display: block; margin-bottom: 0.25rem; font-weight: 600; }
+    input[type="email"],
+    input[type="password"],
+    input[type="text"],
+    textarea {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 1rem;
+      margin-bottom: 1rem;
+    }
+    textarea { min-height: 80px; resize: vertical; }
+    .btn {
+      display: inline-block;
+      background: #4361ee;
+      color: #fff;
+      padding: 0.6rem 1.25rem;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:hover { background: #3a56d4; }
+    .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.85rem; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #4361ee;
+      color: #4361ee;
+    }
+    .btn-outline:hover { background: #4361ee; color: #fff; }
+    .text-muted { color: #777; font-size: 0.85rem; }
+    .mb-1 { margin-bottom: 1rem; }
+    .mt-1 { margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/" class="brand">Step Up</a>
+    <div>
+      <% if (user) { %>
+        <span style="color:#aaa;font-size:0.85rem;"><%= user.email %></span>
+        <form method="POST" action="/logout" style="display:inline">
+          <button type="submit">Log out</button>
+        </form>
+      <% } else { %>
+        <a href="/login">Log in</a>
+        <a href="/signup">Sign up</a>
+      <% } %>
+    </div>
+  </nav>
+  <div class="container">
+    <%- body %>
+  </div>
+</body>
+</html>

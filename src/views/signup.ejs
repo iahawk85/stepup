@@ -1,0 +1,12 @@
+<div class="card" style="max-width:400px;margin:2rem auto;">
+  <h1>Create your account</h1>
+  <% if (error) { %><div class="flash-error"><%= error %></div><% } %>
+  <form method="POST" action="/signup">
+    <label for="email">Email</label>
+    <input type="email" name="email" id="email" required autocomplete="email">
+    <label for="password">Password</label>
+    <input type="password" name="password" id="password" required minlength="6" autocomplete="new-password">
+    <button type="submit" class="btn" style="width:100%;">Sign up</button>
+  </form>
+  <p class="text-muted mt-1">Already have an account? <a href="/login">Log in</a></p>
+</div>
