@@ -1,0 +1,67 @@
+<div>
+  <a href="/feedback" style="text-decoration:none;color:#4361ee;font-size:0.9rem;">&larr; Back to board</a>
+
+  <div class="card" style="margin-top:1rem;">
+    <div style="display:flex;align-items:flex-start;gap:1rem;">
+      <form method="POST" action="/feedback/<%= post.id %>/upvote" style="flex-shrink:0;">
+        <button type="submit" class="btn btn-sm <%= post.user_voted ? '' : 'btn-outline' %>"
+                style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:50px;"
+                title="<%= post.user_voted ? 'Remove upvote' : 'Upvote' %>">
+          <span style="font-size:1.1rem;">▲</span>
+          <span style="font-size:0.85rem;"><%= post.upvote_count %></span>
+        </button>
+      </form>
+      <div style="flex:1;">
+        <h1 style="font-size:1.5rem;margin-bottom:0.5rem;"><%= post.title %></h1>
+        <p style="color:#444;margin-bottom:1rem;"><%= post.description %></p>
+        <div class="text-muted">
+          <span>Status: <strong><%= post.status %></strong></span>
+          &middot;
+          <span>by <%= post.author_email %></span>
+          &middot;
+          <span><%= new Date(post.created_at).toLocaleDateString() %></span>
+
+          <% if (user && user.role === 'admin') { %>
+            &middot;
+            <form method="POST" action="/feedback/<%= post.id %>/status"
+                  style="display:inline" class="status-form">
+              <select name="status" onchange="this.form.submit()" style="font-size:0.85rem;padding:2px 4px;">
+                <% ['open', 'planned', 'in-progress', 'done'].forEach(function(s) { %>
+                  <option value="<%= s %>" <%= post.status === s ? 'selected' : '' %>><%= s %></option>
+                <% }); %>
+              </select>
+            </form>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Comments section -->
+  <div class="card">
+    <h2>Comments (<%= comments.length %>)</h2>
+
+    <% if (error) { %><div class="flash-error"><%= error %></div><% } %>
+
+    <% if (comments.length === 0) { %>
+      <p class="text-muted" style="margin-bottom:1rem;">No comments yet. Be the first to share your thoughts!</p>
+    <% } else { %>
+      <% comments.forEach(function(c) { %>
+        <div style="padding:0.75rem 0;border-bottom:1px solid #eee;">
+          <p style="margin-bottom:0.25rem;"><%= c.body %></p>
+          <div class="text-muted">
+            <span><%= c.author_email %></span>
+            &middot;
+            <span><%= new Date(c.created_at).toLocaleDateString() %></span>
+          </div>
+        </div>
+      <% }); %>
+    <% } %>
+
+    <form method="POST" action="/feedback/<%= post.id %>/comments" style="margin-top:1rem;">
+      <label for="body">Add a comment</label>
+      <textarea name="body" id="body" placeholder="Write your comment..." required minlength="1"></textarea>
+      <button type="submit" class="btn">Post comment</button>
+    </form>
+  </div>
+</div>

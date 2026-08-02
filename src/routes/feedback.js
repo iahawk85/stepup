@@ -9,19 +9,38 @@ function requireAuth(req, res, next) {
   next();
 }
 
-// GET /feedback — list all posts
+// Admin-only middleware
+function requireAdmin(req, res, next) {
+  if (!req.session.user) return res.redirect('/login');
+  if (req.session.user.role !== 'admin') {
+    return res.status(403).send('Forbidden — admin access required');
+  }
+  next();
+}
+
+// GET /feedback — list all posts (sortable)
 router.get('/', requireAuth, (req, res) => {
   const db = getDb();
+  const sort = req.query.sort || 'votes';
+  const userId = req.session.user.id;
+
+  let orderClause;
+  if (sort === 'newest') {
+    orderClause = 'ORDER BY fp.created_at DESC';
+  } else {
+    orderClause = 'ORDER BY fp.upvote_count DESC, fp.created_at DESC';
+  }
+
   const posts = db.prepare(`
     SELECT fp.*, u.email AS author_email,
            CASE WHEN v.user_id IS NOT NULL THEN 1 ELSE 0 END AS user_voted
     FROM feedback_posts fp
     JOIN users u ON u.id = fp.author_id
     LEFT JOIN votes v ON v.post_id = fp.id AND v.user_id = ?
-    ORDER BY fp.upvote_count DESC, fp.created_at DESC
-  `).all(req.session.user.id);
+    ${orderClause}
+  `).all(userId);
 
-  res.render('dashboard', { posts, error: null });
+  res.render('dashboard', { posts, error: null, sort, user: req.session.user });
 });
 
 // POST /feedback — create a new post
@@ -38,7 +57,7 @@ router.post('/', requireAuth, (req, res) => {
       LEFT JOIN votes v ON v.post_id = fp.id AND v.user_id = ?
       ORDER BY fp.upvote_count DESC, fp.created_at DESC
     `).all(req.session.user.id);
-    return res.render('dashboard', { posts, error: 'Title is required.' });
+    return res.render('dashboard', { posts, error: 'Title is required.', sort: req.query.sort || 'votes', user: req.session.user });
   }
 
   const db = getDb();
@@ -48,6 +67,76 @@ router.post('/', requireAuth, (req, res) => {
   `).run(title.trim(), (description || '').trim(), req.session.user.id);
 
   res.redirect('/feedback');
+});
+
+// GET /feedback/:id — post detail with comments
+router.get('/:id', requireAuth, (req, res) => {
+  const db = getDb();
+  const postId = Number(req.params.id);
+  const userId = req.session.user.id;
+
+  const post = db.prepare(`
+    SELECT fp.*, u.email AS author_email,
+           CASE WHEN v.user_id IS NOT NULL THEN 1 ELSE 0 END AS user_voted
+    FROM feedback_posts fp
+    JOIN users u ON u.id = fp.author_id
+    LEFT JOIN votes v ON v.post_id = fp.id AND v.user_id = ?
+    WHERE fp.id = ?
+  `).get(userId, postId);
+
+  if (!post) {
+    return res.redirect('/feedback');
+  }
+
+  const comments = db.prepare(`
+    SELECT c.*, u.email AS author_email
+    FROM comments c
+    JOIN users u ON u.id = c.author_id
+    WHERE c.post_id = ?
+    ORDER BY c.created_at ASC
+  `).all(postId);
+
+  res.render('post', { post, comments, error: null });
+});
+
+// POST /feedback/:id/comments — add a comment
+router.post('/:id/comments', requireAuth, (req, res) => {
+  const db = getDb();
+  const postId = Number(req.params.id);
+  const { body } = req.body;
+
+  const post = db.prepare('SELECT id FROM feedback_posts WHERE id = ?').get(postId);
+  if (!post) {
+    return res.redirect('/feedback');
+  }
+
+  if (!body || !body.trim()) {
+    // Re-render with error
+    const userId = req.session.user.id;
+    const post = db.prepare(`
+      SELECT fp.*, u.email AS author_email,
+             CASE WHEN v.user_id IS NOT NULL THEN 1 ELSE 0 END AS user_voted
+      FROM feedback_posts fp
+      JOIN users u ON u.id = fp.author_id
+      LEFT JOIN votes v ON v.post_id = fp.id AND v.user_id = ?
+      WHERE fp.id = ?
+    `).get(userId, postId);
+
+    const comments = db.prepare(`
+      SELECT c.*, u.email AS author_email
+      FROM comments c
+      JOIN users u ON u.id = c.author_id
+      WHERE c.post_id = ?
+      ORDER BY c.created_at ASC
+    `).all(postId);
+
+    return res.render('post', { post, comments, error: 'Comment cannot be empty.' });
+  }
+
+  db.prepare('INSERT INTO comments (post_id, author_id, body) VALUES (?, ?, ?)')
+    .run(postId, req.session.user.id, body.trim());
+
+  res.redirect(`/feedback/${postId}`);
 });
 
 // POST /feedback/:id/upvote — toggle vote
@@ -75,7 +164,28 @@ router.post('/:id/upvote', requireAuth, (req, res) => {
     db.prepare('UPDATE feedback_posts SET upvote_count = upvote_count + 1 WHERE id = ?').run(postId);
   }
 
-  res.redirect('/feedback');
+  // Redirect back to referrer or listing
+  const referer = req.get('Referer') || '/feedback';
+  res.redirect(referer);
+});
+
+// POST /feedback/:id/status — admin-only status update
+router.post('/:id/status', requireAdmin, (req, res) => {
+  const db = getDb();
+  const postId = Number(req.params.id);
+  const { status } = req.body;
+
+  const validStatuses = ['open', 'planned', 'in-progress', 'done'];
+  if (!validStatuses.includes(status)) {
+    return res.redirect(req.get('Referer') || '/feedback');
+  }
+
+  const result = db.prepare('UPDATE feedback_posts SET status = ? WHERE id = ?').run(status, postId);
+  if (result.changes === 0) {
+    return res.redirect('/feedback');
+  }
+
+  res.redirect(req.get('Referer') || '/feedback');
 });
 
 module.exports = router;
