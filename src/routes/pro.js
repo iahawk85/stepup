@@ -1,17 +1,12 @@
 const express = require('express');
 const { getDb } = require('../db');
+const { requireAuth } = require('../middleware');
 
 const router = express.Router();
 
 // Stripe price ID for the Pro monthly subscription ($5)
 const STRIPE_PRICE_ID = process.env.STRIPE_PRICE_ID;
 const DOMAIN = process.env.DOMAIN || 'http://localhost:3000';
-
-// Auth middleware
-function requireAuth(req, res, next) {
-  if (!req.session.user) return res.redirect('/login');
-  next();
-}
 
 // GET /pro — pricing / manage page
 router.get('/', requireAuth, (req, res) => {
@@ -99,27 +94,26 @@ router.get('/portal', requireAuth, async (req, res) => {
 });
 
 // GET /pro/success — payment success page
-router.get('/success', requireAuth, (req, res) => {
+router.get('/success', requireAuth, async (req, res) => {
   const { session_id } = req.query;
   if (session_id) {
     const stripe = getStripe();
     if (stripe) {
-      stripe.checkout.sessions.retrieve(session_id)
-        .then((session) => {
-          if (session.payment_status === 'paid' || session.payment_status === 'no_payment_required') {
-            const db = getDb();
-            const user = db.prepare('SELECT pro FROM users WHERE id = ?').get(req.session.user.id);
-            if (user && !user.pro) {
-              db.prepare('UPDATE users SET pro = 1, stripe_subscription_id = ? WHERE id = ?')
-                .run(session.subscription, req.session.user.id);
-              req.session.user.pro = true;
-              req.session.save(() => {});
-            }
+      try {
+        const stripeSession = await stripe.checkout.sessions.retrieve(session_id);
+        if (stripeSession.payment_status === 'paid' || stripeSession.payment_status === 'no_payment_required') {
+          const db = getDb();
+          const user = db.prepare('SELECT pro FROM users WHERE id = ?').get(req.session.user.id);
+          if (user && !user.pro) {
+            db.prepare('UPDATE users SET pro = 1, stripe_subscription_id = ? WHERE id = ?')
+              .run(stripeSession.subscription, req.session.user.id);
+            req.session.user.pro = true;
+            req.session.save(() => {});
           }
-        })
-        .catch((err) => {
-          console.error('Error verifying session:', err);
-        });
+        }
+      } catch (err) {
+        console.error('Error verifying session:', err);
+      }
     }
   }
 

@@ -2,28 +2,28 @@
   <h1>Admin Dashboard</h1>
 
   <!-- Stats cards -->
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1rem;margin-bottom:2rem;">
-    <div class="card" style="text-align:center;">
-      <div style="font-size:2rem;font-weight:700;color:#4361ee;"><%= stats.totalUsers %></div>
+  <div class="stats-grid">
+    <div class="card card-center">
+      <div class="stat-num"><%= stats.totalUsers %></div>
       <div class="text-muted">Total Users</div>
     </div>
-    <div class="card" style="text-align:center;">
-      <div style="font-size:2rem;font-weight:700;color:#4361ee;"><%= stats.totalPosts %></div>
+    <div class="card card-center">
+      <div class="stat-num"><%= stats.totalPosts %></div>
       <div class="text-muted">Total Posts</div>
     </div>
-    <div class="card" style="text-align:center;">
-      <div style="font-size:2rem;font-weight:700;color:#4361ee;"><%= stats.totalVotes %></div>
+    <div class="card card-center">
+      <div class="stat-num"><%= stats.totalVotes %></div>
       <div class="text-muted">Total Votes</div>
     </div>
   </div>
 
   <!-- Posts per status -->
-  <div class="card" style="margin-bottom:2rem;">
+  <div class="card mb-1">
     <h2>Posts by Status</h2>
-    <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+    <div class="stats-breakdown">
       <% stats.postsPerStatus.forEach(function(s) { %>
-        <div style="flex:1;min-width:100px;text-align:center;padding:0.75rem;background:#f0f4ff;border-radius:6px;">
-          <div style="font-size:1.5rem;font-weight:700;color:#4361ee;"><%= s.count %></div>
+        <div class="stat-box">
+          <div class="stat-num"><%= s.count %></div>
           <div class="text-muted"><%= s.status %></div>
         </div>
       <% }); %>
@@ -34,7 +34,7 @@
   </div>
 
   <!-- Status filter -->
-  <div style="margin-bottom:1rem;display:flex;gap:0.5rem;align-items:center;">
+  <div class="flex items-center gap-05 mb-1">
     <span class="text-muted">Filter by status:</span>
     <a href="/admin" class="btn btn-sm <%= !statusFilter ? '' : 'btn-outline' %>">All</a>
     <% ['open', 'planned', 'in-progress', 'done'].forEach(function(s) { %>
@@ -46,7 +46,7 @@
 
   <!-- Posts table -->
   <% if (posts.length === 0) { %>
-    <div class="card" style="text-align:center;color:#888;">
+    <div class="card card-empty">
       <p>No posts found.</p>
     </div>
   <% } else { %>
@@ -76,7 +76,7 @@
               <td style="padding:0.75rem 1rem;">
                 <form method="POST" action="/admin/<%= post.id %>/status<%= statusFilter ? '?status=' + encodeURIComponent(statusFilter) : '' %>"
                       style="display:inline" class="status-form">
-                  <select name="status" onchange="this.form.submit()" style="font-size:0.85rem;padding:2px 4px;">
+                  <select name="status" onchange="this.form.submit()" class="status-select">
                     <% ['open', 'planned', 'in-progress', 'done'].forEach(function(s) { %>
                       <option value="<%= s %>" <%= post.status === s ? 'selected' : '' %>><%= s %></option>
                     <% }); %>

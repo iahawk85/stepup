@@ -7,6 +7,7 @@ const authRoutes = require('./routes/auth');
 const feedbackRoutes = require('./routes/feedback');
 const adminRoutes = require('./routes/admin');
 const proRoutes = require('./routes/pro');
+const { getDb } = require('./db');
 
 const app = express();
 
@@ -36,9 +37,18 @@ app.use(session({
   },
 }));
 
-// Make current user available to all templates
+// Make current user available to all templates, and keep pro status fresh
 app.use((req, res, next) => {
   res.locals.user = req.session.user || null;
+  if (req.session.user) {
+    // Refresh pro status from DB to catch webhook-driven changes (e.g.
+    // subscription cancelled while the user's session is still active).
+    const db = getDb();
+    const fresh = db.prepare('SELECT pro FROM users WHERE id = ?').get(req.session.user.id);
+    if (fresh) {
+      req.session.user.pro = !!fresh.pro;
+    }
+  }
   next();
 });
 
