@@ -1,25 +1,11 @@
 const express = require('express');
 const { getDb } = require('../db');
+const { requireAuth, requireAdmin } = require('../middleware');
 
 const router = express.Router();
 
 // Free-tier limit: max 3 posts per calendar month
 const FREE_TIER_POST_LIMIT = 3;
-
-// Auth middleware
-function requireAuth(req, res, next) {
-  if (!req.session.user) return res.redirect('/login');
-  next();
-}
-
-// Admin-only middleware
-function requireAdmin(req, res, next) {
-  if (!req.session.user) return res.redirect('/login');
-  if (req.session.user.role !== 'admin') {
-    return res.status(403).send('Forbidden — admin access required');
-  }
-  next();
-}
 
 /**
  * Returns the number of posts the current user has created this calendar month.
@@ -81,6 +67,32 @@ router.post('/', requireAuth, (req, res) => {
       ORDER BY fp.upvote_count DESC, fp.created_at DESC
     `).all(req.session.user.id);
     return res.render('dashboard', { posts, error: 'Title is required.', sort: req.query.sort || 'votes', user: req.session.user });
+  }
+
+  if (title.trim().length > 200) {
+    const db = getDb();
+    const posts = db.prepare(`
+      SELECT fp.*, u.email AS author_email, u.pro AS author_pro,
+             CASE WHEN v.user_id IS NOT NULL THEN 1 ELSE 0 END AS user_voted
+      FROM feedback_posts fp
+      JOIN users u ON u.id = fp.author_id
+      LEFT JOIN votes v ON v.post_id = fp.id AND v.user_id = ?
+      ORDER BY fp.upvote_count DESC, fp.created_at DESC
+    `).all(req.session.user.id);
+    return res.render('dashboard', { posts, error: 'Title must be at most 200 characters.', sort: req.query.sort || 'votes', user: req.session.user });
+  }
+
+  if ((description || '').trim().length > 2000) {
+    const db = getDb();
+    const posts = db.prepare(`
+      SELECT fp.*, u.email AS author_email, u.pro AS author_pro,
+             CASE WHEN v.user_id IS NOT NULL THEN 1 ELSE 0 END AS user_voted
+      FROM feedback_posts fp
+      JOIN users u ON u.id = fp.author_id
+      LEFT JOIN votes v ON v.post_id = fp.id AND v.user_id = ?
+      ORDER BY fp.upvote_count DESC, fp.created_at DESC
+    `).all(req.session.user.id);
+    return res.render('dashboard', { posts, error: 'Description must be at most 2000 characters.', sort: req.query.sort || 'votes', user: req.session.user });
   }
 
   const db = getDb();

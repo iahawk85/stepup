@@ -1,16 +1,8 @@
 const express = require('express');
 const { getDb } = require('../db');
+const { requireAdmin } = require('../middleware');
 
 const router = express.Router();
-
-// Admin-only middleware
-function requireAdmin(req, res, next) {
-  if (!req.session.user) return res.redirect('/login');
-  if (req.session.user.role !== 'admin') {
-    return res.status(403).send('Forbidden — admin access required');
-  }
-  next();
-}
 
 // GET /admin — admin dashboard
 router.get('/', requireAdmin, (req, res) => {
