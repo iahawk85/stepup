@@ -97,6 +97,9 @@
     <div>
       <% if (user) { %>
         <span style="color:#aaa;font-size:0.85rem;"><%= user.email %></span>
+        <% if (user.role === 'admin') { %>
+          <a href="/admin" style="color:#ffd700;">Admin</a>
+        <% } %>
         <form method="POST" action="/logout" style="display:inline">
           <button type="submit">Log out</button>
         </form>
