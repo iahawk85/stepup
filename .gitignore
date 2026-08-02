@@ -1,7 +1,6 @@
 node_modules/
-*.db
-*.db-shm
-*.db-wal
+stepup.db
+stepup.db-shm
+stepup.db-wal
 .env
-.agent_context/
-.multica/
+*.log

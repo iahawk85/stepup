@@ -18,6 +18,9 @@
           <span>Status: <strong><%= post.status %></strong></span>
           &middot;
           <span>by <%= post.author_email %></span>
+          <% if (post.author_pro) { %>
+            <span class="pro-badge">PRO</span>
+          <% } %>
           &middot;
           <span><%= new Date(post.created_at).toLocaleDateString() %></span>
 

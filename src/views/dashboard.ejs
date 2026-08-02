@@ -2,10 +2,20 @@
   <h1>Feedback Board</h1>
 
   <!-- Sort controls -->
-  <div style="margin-bottom:1rem;display:flex;gap:0.5rem;align-items:center;">
+  <div style="margin-bottom:1rem;display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
     <span class="text-muted">Sort by:</span>
     <a href="/feedback?sort=votes" class="btn btn-sm <%= sort === 'votes' ? '' : 'btn-outline' %>">Most votes</a>
     <a href="/feedback?sort=newest" class="btn btn-sm <%= sort === 'newest' ? '' : 'btn-outline' %>">Newest</a>
+
+    <% if (!user.pro && typeof remaining !== 'undefined') { %>
+      <span class="text-muted" style="margin-left:auto;">
+        Posts remaining this month: <strong><%= remaining %></strong> / <%= freeTierLimit %>
+      </span>
+    <% } else if (user.pro) { %>
+      <span class="text-muted" style="margin-left:auto;">
+        <span class="pro-badge">PRO</span> Unlimited posting
+      </span>
+    <% } %>
   </div>
 
   <div class="card">
@@ -48,6 +58,9 @@
               <span>Status: <strong><%= post.status %></strong></span>
               &middot;
               <span>by <%= post.author_email %></span>
+              <% if (post.author_pro) { %>
+                <span class="pro-badge">PRO</span>
+              <% } %>
               &middot;
               <span><%= new Date(post.created_at).toLocaleDateString() %></span>
 

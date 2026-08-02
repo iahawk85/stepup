@@ -23,6 +23,9 @@ function initSchema() {
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'user'
         CHECK (role IN ('user', 'admin')),
+      pro INTEGER NOT NULL DEFAULT 0,
+      stripe_customer_id TEXT,
+      stripe_subscription_id TEXT,
       created_at TEXT DEFAULT (datetime('now'))
     );
 
