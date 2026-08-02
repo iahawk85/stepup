@@ -37,6 +37,17 @@
       color: #ddd;
     }
     nav button:hover { background: #333; }
+    .pro-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      color: #1a1a2e;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.1rem 0.45rem;
+      border-radius: 3px;
+      vertical-align: middle;
+      letter-spacing: 0.5px;
+    }
     .flash-error {
       background: #ffe0e0;
       border: 1px solid #e74c3c;
@@ -86,6 +97,12 @@
       color: #4361ee;
     }
     .btn-outline:hover { background: #4361ee; color: #fff; }
+    .btn-pro {
+      background: linear-gradient(135deg, #f7971e, #ffd200);
+      color: #1a1a2e;
+      font-weight: 700;
+    }
+    .btn-pro:hover { opacity: 0.9; }
     .text-muted { color: #777; font-size: 0.85rem; }
     .mb-1 { margin-bottom: 1rem; }
     .mt-1 { margin-top: 1rem; }
@@ -96,7 +113,13 @@
     <a href="/" class="brand">Step Up</a>
     <div>
       <% if (user) { %>
-        <span style="color:#aaa;font-size:0.85rem;"><%= user.email %></span>
+        <span style="color:#aaa;font-size:0.85rem;">
+          <%= user.email %>
+          <% if (user.pro) { %><span class="pro-badge">PRO</span><% } %>
+        </span>
+        <% if (!user.pro) { %>
+          <a href="/pro" style="color:#ffd200;font-weight:600;">Go Pro</a>
+        <% } %>
         <% if (user.role === 'admin') { %>
           <a href="/admin" style="color:#ffd700;">Admin</a>
         <% } %>

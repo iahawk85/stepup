@@ -3,6 +3,9 @@ const { getDb } = require('../db');
 
 const router = express.Router();
 
+// Free-tier limit: max 3 posts per calendar month
+const FREE_TIER_POST_LIMIT = 3;
+
 // Auth middleware
 function requireAuth(req, res, next) {
   if (!req.session.user) return res.redirect('/login');
@@ -16,6 +19,17 @@ function requireAdmin(req, res, next) {
     return res.status(403).send('Forbidden — admin access required');
   }
   next();
+}
+
+/**
+ * Returns the number of posts the current user has created this calendar month.
+ */
+function postsThisMonth(db, userId) {
+  const row = db.prepare(`
+    SELECT COUNT(*) AS count FROM feedback_posts
+    WHERE author_id = ? AND strftime('%Y-%m', created_at) = strftime('%Y-%m', 'now')
+  `).get(userId);
+  return row.count;
 }
 
 // GET /feedback — list all posts (sortable)
@@ -32,7 +46,7 @@ router.get('/', requireAuth, (req, res) => {
   }
 
   const posts = db.prepare(`
-    SELECT fp.*, u.email AS author_email,
+    SELECT fp.*, u.email AS author_email, u.pro AS author_pro,
            CASE WHEN v.user_id IS NOT NULL THEN 1 ELSE 0 END AS user_voted
     FROM feedback_posts fp
     JOIN users u ON u.id = fp.author_id
@@ -40,7 +54,16 @@ router.get('/', requireAuth, (req, res) => {
     ${orderClause}
   `).all(userId);
 
-  res.render('dashboard', { posts, error: null, sort, user: req.session.user });
+  const remaining = FREE_TIER_POST_LIMIT - postsThisMonth(db, userId);
+
+  res.render('dashboard', {
+    posts,
+    error: null,
+    sort,
+    user: req.session.user,
+    remaining,
+    freeTierLimit: FREE_TIER_POST_LIMIT,
+  });
 });
 
 // POST /feedback — create a new post
@@ -50,7 +73,7 @@ router.post('/', requireAuth, (req, res) => {
   if (!title || !title.trim()) {
     const db = getDb();
     const posts = db.prepare(`
-      SELECT fp.*, u.email AS author_email,
+      SELECT fp.*, u.email AS author_email, u.pro AS author_pro,
              CASE WHEN v.user_id IS NOT NULL THEN 1 ELSE 0 END AS user_voted
       FROM feedback_posts fp
       JOIN users u ON u.id = fp.author_id
@@ -61,10 +84,33 @@ router.post('/', requireAuth, (req, res) => {
   }
 
   const db = getDb();
+  const userId = req.session.user.id;
+
+  // Enforce free-tier posting limit — Pro users skip this check
+  if (!req.session.user.pro) {
+    const count = postsThisMonth(db, userId);
+    if (count >= FREE_TIER_POST_LIMIT) {
+      const posts = db.prepare(`
+        SELECT fp.*, u.email AS author_email, u.pro AS author_pro,
+               CASE WHEN v.user_id IS NOT NULL THEN 1 ELSE 0 END AS user_voted
+        FROM feedback_posts fp
+        JOIN users u ON u.id = fp.author_id
+        LEFT JOIN votes v ON v.post_id = fp.id AND v.user_id = ?
+        ORDER BY fp.upvote_count DESC, fp.created_at DESC
+      `).all(userId);
+      return res.render('dashboard', {
+        posts,
+        error: `You've reached the free-tier limit of ${FREE_TIER_POST_LIMIT} posts this month. Upgrade to Pro for unlimited posting!`,
+        sort: req.query.sort || 'votes',
+        user: req.session.user,
+      });
+    }
+  }
+
   db.prepare(`
     INSERT INTO feedback_posts (title, description, author_id)
     VALUES (?, ?, ?)
-  `).run(title.trim(), (description || '').trim(), req.session.user.id);
+  `).run(title.trim(), (description || '').trim(), userId);
 
   res.redirect('/feedback');
 });
@@ -76,7 +122,7 @@ router.get('/:id', requireAuth, (req, res) => {
   const userId = req.session.user.id;
 
   const post = db.prepare(`
-    SELECT fp.*, u.email AS author_email,
+    SELECT fp.*, u.email AS author_email, u.pro AS author_pro,
            CASE WHEN v.user_id IS NOT NULL THEN 1 ELSE 0 END AS user_voted
     FROM feedback_posts fp
     JOIN users u ON u.id = fp.author_id
@@ -114,7 +160,7 @@ router.post('/:id/comments', requireAuth, (req, res) => {
     // Re-render with error
     const userId = req.session.user.id;
     const post = db.prepare(`
-      SELECT fp.*, u.email AS author_email,
+      SELECT fp.*, u.email AS author_email, u.pro AS author_pro,
              CASE WHEN v.user_id IS NOT NULL THEN 1 ELSE 0 END AS user_voted
       FROM feedback_posts fp
       JOIN users u ON u.id = fp.author_id

@@ -6,6 +6,7 @@ const path = require('path');
 const authRoutes = require('./routes/auth');
 const feedbackRoutes = require('./routes/feedback');
 const adminRoutes = require('./routes/admin');
+const proRoutes = require('./routes/pro');
 
 const app = express();
 
@@ -15,8 +16,13 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(layouts);
 app.set('layout', 'layout');
 
-// Body parser
+// Body parser — URL-encoded for forms
 app.use(express.urlencoded({ extended: true }));
+
+// JSON parser for most routes (applied after Stripe webhook raw handler)
+app.use('/stripe/webhook', express.raw({ type: 'application/json' }));
+
+app.use(express.json());
 
 // Session
 app.use(session({
@@ -36,10 +42,14 @@ app.use((req, res, next) => {
   next();
 });
 
+// Stripe webhook — raw body must be available for signature verification
+app.post('/stripe/webhook', proRoutes.handleWebhook);
+
 // Routes
 app.use('/', authRoutes);
 app.use('/feedback', feedbackRoutes);
 app.use('/admin', adminRoutes);
+app.use('/pro', proRoutes);
 
 // Home
 app.get('/', (req, res) => {
